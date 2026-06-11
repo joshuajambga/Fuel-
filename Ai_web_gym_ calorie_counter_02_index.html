@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FUEL | Gym Calorie Tracker</title>
+    <style>
+        /* ========== RESET & BASE ========== */
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        :root {
+            --bg: #0a0a0f;
+            --surface: #13131a;
+            --card: #1a1a24;
+            --primary: #c4ff0e;
+            --primary-glow: rgba(196, 255, 14, 0.25);
+            --accent: #ff4d6a;
+            --accent-glow: rgba(255, 77, 106, 0.3);
+            --blue: #00d4ff;
+            --text: #f0f0f5;
+            --muted: #8888a0;
+            --border: #2a2a38;
+            --radius: 18px;
+            --radius-sm: 12px;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 440px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            padding-bottom: 30px;
+        }
+
+        /* ========== HEADER ========== */
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 4px 0;
+        }
+
+        .logo {
+            font-size: 2rem;
+            font-weight: 900;
+            letter-spacing: -1px;
+            background: linear-gradient(135deg, var(--primary), #9fff00);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-shadow: none;
+            filter: drop-shadow(0 0 18px var(--primary-glow));
+        }
+
+        .date-badge {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            padding: 8px 16px;
+            border-radius: 50px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: var(--muted);
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+
+        /* ========== STAT RING CARD ========== */
+        .stat-ring-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 24px 20px;
+            display: flex;
+            align-items: center;
+            gap: 24px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-ring-card::before {
+            content: '';
+            position: absolute;
+            top: -40px;
+            right: -40px;
+            width: 140px;
+            height: 140px;
+            background: radial-gradient(circle, var(--primary-glow) 0%, transparent 70%);
+            border-radius: 50%;
+            pointer-events: none;
+        }
+
+        .ring-container {
+            position: relative;
+            width: 110px;
+            height: 110px;
+            flex-shrink: 0;
+            z-index: 1;
+        }
+
+        .ring-svg {
+            transform: rotate(-90deg);
+            width: 110px;
+            height: 110px;
+        }
+
+        .ring-bg {
+            fill: none;
+            stroke: var(--border);
+            stroke-width: 10;
+        }
+
+        .ring-progress {
+            fill: none;
+            stroke: var(--primary);
+            stroke-width: 10;
+            stroke-linecap: round;
+            stroke-dasharray: 283;
+            stroke-dashoffset: 85;
+            transition: stroke-dashoffset 0.8s cubic-bezier(0.25, 0.8, 0.25, 1.2);
+            filter: drop-shadow(0 0 12px var(--primary-glow));
+        }
+
+        .ring-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            z-index: 2;
+        }
+
+        .ring-calories {
+            font-size: 2rem;
+            font-weight: 900;
+            line-height: 1;
+            color: var(--primary);
+            text-shadow: 0 0 20px var(--primary-glow);
+        }
+
+        .ring-label {
+            font-size: 0.7rem;
+            font-weight: 700;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .stat-details {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            z-index: 1;
+        }
+
+        .stat-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .stat-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        .stat-dot.protein { background: var(--accent); box-shadow: 0 0 10px var(--accent-glow); }
+        .stat-dot.carbs { background: var(--blue); box-shadow: 0 0 10px rgba(0,212,255,0.4); }
+        .stat-dot.fats { background: #ffb347; box-shadow: 0 0 10px rgba(255,179,71,0.4); }
+
+        .stat-info {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .stat-value {
+            font-weight: 900;
+            font-size: 1.1rem;
+            letter-spacing: -0.5px;
+        }
+
+        .stat-label {
+            font-size: 0.68rem;
+            font-weight: 600;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        /* ========== SECTION HEADINGS ========== */
+        .section-heading {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-top: 4px;
+        }
+
+        .section-heading h2 {
+            font-size: 1.2rem;
+            font-weight: 900;
+            letter-spacing: -0.5px;
+            text-transform: uppercase;
+        }
+
+        .section-heading span {
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: var(--primary);
+            text-transform: uppercase;
+        }
+
+        /* ========== ADD FOOD CARD ========== */
+        .add-food-card {
+            background: var(--card);
+            border: 2px dashed var(--border);
+            border-radius: var(--radius);
+            padding: 16px;
+            display: flex;
+            gap: 10px;
+            transition: border-color 0.2s;
+        }
+
+        .add-food-card:focus-within {
+            border-color: var(--primary);
+            box-shadow: 0 0 20px rgba(196,255,14,0.08);
+        }
+
+        .add-food-card input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            outline: none;
+            color: var(--text);
+            font-size: 0.95rem;
+            font-weight: 500;
+            min-width: 0;
+        }
+
+        .add-food-card input::placeholder {
+            color: var(--muted);
+            font-weight: 500;
+        }
+
+        .btn-add {
+            background: var(--primary);
+            color: #000;
+            border: none;
+            font-weight: 900;
+            font-size: 0.85rem;
+            padding: 12px 20px;
+            border-radius: 50px;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: all 0.2s;
+            white-space: nowrap;
+            box-shadow: 0 4px 20px var(--primary-glow);
+        }
+
+        .btn-add:active {
+            transform: scale(0.95);
+            box-shadow: 0 2px 10px var(--primary-glow);
+        }
+
+        /* ========== FOOD LIST ========== */
+        .food-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .food-item {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 14px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            transition: all 0.2s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .food-item:active {
+            border-color: var(--accent);
+            transform: scale(0.985);
+        }
+
+        .food-emoji {
+            font-size: 1.8rem;
+            flex-shrink: 0;
+        }
+
+        .food-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .food-name {
+            font-weight: 800;
+            font-size: 0.95rem;
+            letter-spacing: -0.3px;
+        }
+
+        .food-macros {
+            font-size: 0.7rem;
+            font-weight: 600;
+            color: var(--muted);
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+
+        .food-cal-badge {
+            background: var(--surface);
+            padding: 8px 14px;
+            border-radius: 50px;
+            font-weight: 900;
+            font-size: 0.85rem;
+            color: var(--primary);
+            text-shadow: 0 0 8px var(--primary-glow);
+            flex-shrink: 0;
+        }
+
+        /* ========== MEAL TABS ========== */
+        .meal-tabs {
+            display: flex;
+            gap: 8px;
+            overflow-x: auto;
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+        }
+
+        .meal-tabs::-webkit-scrollbar { display: none; }
+
+        .meal-tab {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            padding: 10px 18px;
+            border-radius: 50px;
+            font-weight: 700;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--muted);
+            white-space: nowrap;
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+
+        .meal-tab.active {
+            background: var(--primary);
+            color: #000;
+            border-color: var(--primary);
+            box-shadow: 0 4px 16px var(--primary-glow);
+            font-weight: 900;
+        }
+
+        /* ========== MOTIVATION STRIP ========== */
+        .motivation-strip {
+            background: linear-gradient(135deg, #1a1a28, #1f1f30);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 18px 20px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .motivation-strip::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 20%;
+            width: 60%;
+            height: 2px;
+            background: var(--primary);
+            box-shadow: 0 0 16px var(--primary-glow);
+            border-radius: 50%;
+        }
+
+        .motivation-strip p {
+            font-weight: 900;
+            font-size: 1.1rem;
+            letter-spacing: -0.3px;
+            text-transform: uppercase;
+        }
+
+        .motivation-strip span {
+            color: var(--primary);
+            text-shadow: 0 0 12px var(--primary-glow);
+        }
+
+        /* ========== WATER TRACKER ========== */
+        .water-tracker {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 16px 18px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .water-icon {
+            font-size: 2rem;
+        }
+
+        .water-info {
+            flex: 1;
+        }
+
+        .water-info .water-label {
+            font-weight: 900;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .water-info .water-amount {
+            font-size: 0.75rem;
+            color: var(--muted);
+            font-weight: 600;
+        }
+
+        .water-dots {
+            display: flex;
+            gap: 6px;
+        }
+
+        .water-dot {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: var(--border);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .water-dot.filled {
+            background: var(--blue);
+            box-shadow: 0 0 12px rgba(0,212,255,0.5);
+        }
+
+        /* ========== FOOTER ========== */
+        .footer {
+            text-align: center;
+            font-size: 0.7rem;
+            font-weight: 700;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            opacity: 0.7;
+            margin-top: 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .footer .credit {
+            color: var(--primary);
+            opacity: 1;
+            text-shadow: 0 0 8px var(--primary-glow);
+            font-size: 0.75rem;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="container">
+
+        <!-- HEADER -->
+        <div class="header">
+            <div class="logo">FUEL</div>
+            <div class="date-badge">Wed, Jun 11</div>
+        </div>
+
+        <!-- CALORIE RING + MACROS -->
+        <div class="stat-ring-card">
+            <div class="ring-container">
+                <svg class="ring-svg" viewBox="0 0 110 110">
+                    <circle class="ring-bg" cx="55" cy="55" r="45"/>
+                    <circle class="ring-progress" cx="55" cy="55" r="45"/>
+                </svg>
+                <div class="ring-text">
+                    <div class="ring-calories">1,480</div>
+                    <div class="ring-label">of 2,200</div>
+                </div>
+            </div>
+            <div class="stat-details">
+                <div class="stat-row">
+                    <div class="stat-dot protein"></div>
+                    <div class="stat-info">
+                        <span class="stat-value">142g</span>
+                        <span class="stat-label">Protein</span>
+                    </div>
+                </div>
+                <div class="stat-row">
+                    <div class="stat-dot carbs"></div>
+                    <div class="stat-info">
+                        <span class="stat-value">118g</span>
+                        <span class="stat-label">Carbs</span>
+                    </div>
+                </div>
+                <div class="stat-row">
+                    <div class="stat-dot fats"></div>
+                    <div class="stat-info">
+                        <span class="stat-value">48g</span>
+                        <span class="stat-label">Fats</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ADD FOOD -->
+        <div class="add-food-card">
+            <input type="text" placeholder="Add food... (e.g. Chicken Breast 200g)" id="foodInput">
+            <button class="btn-add" onclick="addFood()">+ ADD</button>
+        </div>
+
+        <!-- MEAL TABS -->
+        <div class="meal-tabs">
+            <div class="meal-tab active">All Meals</div>
+            <div class="meal-tab">Breakfast</div>
+            <div class="meal-tab">Lunch</div>
+            <div class="meal-tab">Snacks</div>
+            <div class="meal-tab">Dinner</div>
+        </div>
+
+        <!-- TODAY'S FOOD -->
+        <div class="section-heading">
+            <h2>🔥 Today's Log</h2>
+            <span>4 items</span>
+        </div>
+
+        <div class="food-list" id="foodList">
+            <div class="food-item">
+                <div class="food-emoji">🍗</div>
+                <div class="food-info">
+                    <div class="food-name">Grilled Chicken Breast</div>
+                    <div class="food-macros">P: 54g &nbsp; C: 0g &nbsp; F: 6g</div>
+                </div>
+                <div class="food-cal-badge">284</div>
+            </div>
+            <div class="food-item">
+                <div class="food-emoji">🍚</div>
+                <div class="food-info">
+                    <div class="food-name">White Rice (Cooked)</div>
+                    <div class="food-macros">P: 4g &nbsp; C: 45g &nbsp; F: 0g</div>
+                </div>
+                <div class="food-cal-badge">206</div>
+            </div>
+            <div class="food-item">
+                <div class="food-emoji">🥑</div>
+                <div class="food-info">
+                    <div class="food-name">Avocado (Whole)</div>
+                    <div class="food-macros">P: 4g &nbsp; C: 17g &nbsp; F: 30g</div>
+                </div>
+                <div class="food-cal-badge">322</div>
+            </div>
+            <div class="food-item">
+                <div class="food-emoji">🥤</div>
+                <div class="food-info">
+                    <div class="food-name">Whey Protein Shake</div>
+                    <div class="food-macros">P: 25g &nbsp; C: 3g &nbsp; F: 2g</div>
+                </div>
+                <div class="food-cal-badge">130</div>
+            </div>
+        </div>
+
+        <!-- WATER -->
+        <div class="water-tracker">
+            <div class="water-icon">💧</div>
+            <div class="water-info">
+                <div class="water-label">Water Intake</div>
+                <div class="water-amount">5 / 8 glasses</div>
+            </div>
+            <div class="water-dots" id="waterDots">
+                <div class="water-dot filled"></div>
+                <div class="water-dot filled"></div>
+                <div class="water-dot filled"></div>
+                <div class="water-dot filled"></div>
+                <div class="water-dot filled"></div>
+                <div class="water-dot"></div>
+                <div class="water-dot"></div>
+                <div class="water-dot"></div>
+            </div>
+        </div>
+
+        <!-- MOTIVATION -->
+        <div class="motivation-strip">
+            <p>⚡ You're <span>720 cal</span> under target — keep pushing!</p>
+        </div>
+
+        <!-- FOOTER -->
+        <div class="footer">
+            <span class="credit">Made by Joshua Jambga</span>
+            <span>© 2026 Joshua Jambga. All rights reserved.</span>
+        </div>
+
+    </div>
+
+    <script>
+        // Simple add food function (demo)
+        function addFood() {
+            const input = document.getElementById('foodInput');
+            const foodName = input.value.trim();
+            if (!foodName) return;
+
+            const foodList = document.getElementById('foodList');
+            const newItem = document.createElement('div');
+            newItem.className = 'food-item';
+            newItem.innerHTML = `
+                <div class="food-emoji">🍽️</div>
+                <div class="food-info">
+                    <div class="food-name">${foodName}</div>
+                    <div class="food-macros">P: --g &nbsp; C: --g &nbsp; F: --g</div>
+                </div>
+                <div class="food-cal-badge">---</div>
+            `;
+            foodList.appendChild(newItem);
+            input.value = '';
+            newItem.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // Water dot interaction
+        document.getElementById('waterDots').addEventListener('click', function(e) {
+            if (e.target.classList.contains('water-dot')) {
+                const dots = this.querySelectorAll('.water-dot');
+                let found = false;
+                dots.forEach((dot, i) => {
+                    if (dot === e.target) found = true;
+                    dot.classList.toggle('filled', !found);
+                });
+                const filled = this.querySelectorAll('.water-dot.filled').length;
+                this.parentElement.querySelector('.water-amount').textContent = `${filled} / 8 glasses`;
+            }
+        });
+
+        // Meal tab switching
+        document.querySelectorAll('.meal-tab').forEach(tab => {
+            tab.addEventListener('click', function() {
+                document.querySelectorAll('.meal-tab').forEach(t => t.classList.remove('active'));
+                this.classList.add('active');
+            });
+        });
+    </script>
+
+</body>
+</html>
